@@ -7,19 +7,37 @@ import { LoadingState } from "@/components/loading-state";
 import { ResultsDisplay } from "@/components/results-display";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
   const [analysisResult, setAnalysisResult] = useState<JobAnalysisResult | null>(null);
   const [showResults, setShowResults] = useState(false);
+  const { toast } = useToast();
 
   const analysisMutation = useMutation({
     mutationFn: async (data: JobAnalysisInput) => {
+      console.log("Starting analysis...", data);
       const result = await apiRequest<JobAnalysisResult>("POST", "/api/analyze", data);
+      console.log("Analysis complete:", result);
       return result;
     },
     onSuccess: (data) => {
+      console.log("Setting results...");
       setAnalysisResult(data);
       setShowResults(true);
+      toast({
+        title: "Analysis Complete!",
+        description: "Your application materials are ready.",
+      });
+    },
+    onError: (error: any) => {
+      console.error("Analysis failed:", error);
+      const errorMessage = error?.message || "Failed to analyze job application. Please try again.";
+      toast({
+        title: "Analysis Failed",
+        description: errorMessage,
+        variant: "destructive",
+      });
     },
   });
 
